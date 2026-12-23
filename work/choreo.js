@@ -52,12 +52,12 @@ function deerStride(seconds){
 // Santa's team: two reindeer in a flying gallop pulling the sleigh along a rising arc.
 const TEAM={scale:.6,sleigh:.68,gapA:1.95,gapS:4.42,length:5.4,duration:8.,pivot:1.3,seat:1.};
 function skyPath(x,hw){
-  const n=x/hw;
-  return -1.575+1.75*n-.425*Math.cos(Math.PI*n);
+  const n=x/Math.max(hw,8.);
+  return -1.575+1.75*n-.34*Math.cos(Math.PI*n);
 }
 function skySlope(x,hw){
-  const n=x/hw;
-  return (1.75+.425*Math.PI*Math.sin(Math.PI*n))/hw;
+  const span=Math.max(hw,8.),n=x/span;
+  return (1.75+.34*Math.PI*Math.sin(Math.PI*n))/span;
 }
 // One leap of a reindeer in the air: legs reach forward and kick back, then gather under the belly.
 function wingbeat(phase){
@@ -88,8 +88,10 @@ function wingbeat(phase){
 // Bones 0-19 rear reindeer, 20-39 lead reindeer, 40 sleigh, 41 Santa's waving arm, 42-45 reins.
 // Slot 46 holds (sleigh centre, lead x, sleigh x); slot 47 the two reindeer centres.
 function sleighRide(visit,hw){
-  const {sin,cos,atan,min,max}=Math, out=new Float32Array(48*4), m=min(1.45,max(1,hw/4.2)), S=TEAM.scale*m;
-  const lead=-hw-1.1*m+(2*hw+(2.2+TEAM.length)*m)*visit/TEAM.duration;
+  const {sin,cos,atan,min,max}=Math, out=new Float32Array(48*4), m=min(1.45,max(.82,hw/4.2)), S=TEAM.scale*m;
+  const pack=min(1,max(0,(hw-3.4)/1.6)), gapA=TEAM.gapA*(.88+.12*pack), gapS=TEAM.gapS*(.84+.16*pack);
+  const len=gapS+1.05;
+  const lead=-hw-1.05*m+(2*hw+(2.1+len)*m)*visit/TEAM.duration;
   function place(src,base,count,x,y,ang,scale,py){
     const c=cos(ang)*scale,s=sin(ang)*scale;
     for(let i=0;i<count;i++){
@@ -98,12 +100,12 @@ function sleighRide(visit,hw){
     }
   }
   const centre=[];
-  for(const [base,gap,offset] of [[0,TEAM.gapA*m,0],[20,0,.43]]){
+  for(const [base,gap,offset] of [[0,gapA*m,0],[20,0,.43]]){
     const x=lead-gap,y=skyPath(x,hw)+.05*m*sin(visit*2.7+offset*5.);
     place(wingbeat(visit*.74+offset),base,20,x,y,atan(skySlope(x,hw)),S,TEAM.pivot);
     centre.push(x,y+.25*m);
   }
-  const xs=lead-TEAM.gapS*m, ys=skyPath(xs,hw)+.06*m*sin(visit*2.7+2.2);
+  const xs=lead-gapS*m, ys=skyPath(xs,hw)+.06*m*sin(visit*2.7+2.2);
   const tilt=atan(skySlope(xs,hw))+.035*sin(visit*2.3);
   const wave=-.42+.36*sin(visit*6.8);
   place(new Float32Array([0,0,1,0,-.05,1.76,cos(wave),sin(wave)]),40,2,xs,ys,tilt,TEAM.sleigh*m,TEAM.seat);

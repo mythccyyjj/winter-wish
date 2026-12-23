@@ -101,11 +101,11 @@ function tick(now){
     }
     if(wishAge>=0){
       wishAge+=dt;
-      if(wishAge>=5.6)wishAge=-1;
+      if(wishAge>=7.2)wishAge=-1;
     }
   }
   tilt+=(target-tilt)*(1-Math.exp(-dt*7));
-  const wish=wishAge<0?0:wishAge/5.6;
+  const wish=wishAge<0?0:wishAge/7.2;
   renderer.frame(phase,phase+.1+position,.089+.015*Math.sin(phase)+tilt,wish,1-.059*Math.sin(wish*Math.PI),visit,repeatVisit);
   if(!ready){ready=true;root.classList.add('awake');}
   hasFrame=true;

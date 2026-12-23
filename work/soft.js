@@ -96,19 +96,35 @@ function canvasShow(canvas,data){
           let h=(a+t/tau)%1,u=beta*tau+t;
           x=cos(u)*(4.5-3*h);z=sin(u)*(4.5-3*h);y=-3.68+h*7.45;lum*=.32;
         }
-        if(wish&&k>=0&&k<=9){
-          q=ease(.017+.11*a,.315+.096*beta,wish)*(1-ease(.59+.106*beta,.868+.131*a,wish));
-          x+=(p.hx-x)*q+sin(q*PI)*(a-.5)*4;
-          y+=(p.hy-y)*q+sin(q*PI)*(beta-.5)*4;z+=(p.hz-z)*q;
-          r+=(.86-r)*q;g+=(.065-g)*q;b+=(.115-b)*q;
-          lum+=(.11+.33*a-lum)*q;
+        if(k>=0&&k<=9){
+          if(!replay&&visit<0.2){
+            const g0=ease(-2.08+.45*a,-.35+.35*beta,visit),sc=1-g0;
+            if(sc>0){
+              const sw=sc*(4.2+2.5*beta),cs=cos(sw),sn=sin(sw),rx=x*cs-z*sn,rz=x*sn+z*cs;
+              const blast=(2.6+6.8*a)*sc,phi=a*tau+2.4*beta,cy=beta*2-1,sr=sqrt(max(0,1-cy*cy));
+              x=rx*g0+cos(phi)*sr*blast;y=y*g0+cy*blast;z=rz*g0+sin(phi)*sr*blast;
+              r+=(1-r)*sc*.75;g+=(.78-g)*sc*.75;b+=(.3-b)*sc*.75;lum*=1+.7*sc;
+            }
+          }
+          if(wish){
+            const ex1=ease(.01+.05*a,.18+.05*beta,wish),toH=ease(.17+.07*a,.38+.07*beta,wish);
+            const ex2=ease(.58+.05*beta,.74+.05*a,wish),toT=ease(.73+.08*a,.96+.04*beta,wish);
+            q=toH*(1-ex2);
+            const m=max(ex1*(1-toH),ex2*(1-toT)),sw=m*4.2*(wish<.5?1:-1),cs=cos(sw),sn=sin(sw);
+            let bx=x+(p.hx-x)*q,by=y+(p.hy-y)*q,bz=z+(p.hz-z)*q;
+            const phi=a*tau+2.4*beta,cy=beta*2-1,sr=sqrt(max(0,1-cy*cy)),fly=(4.2+7.5*a)*m;
+            x=bx*cs-bz*sn+cos(phi)*sr*fly;y=by+cy*fly;z=bx*sn+bz*cs+sin(phi)*sr*fly;
+            r+=(.92-r)*q+(1-r)*m*.65;g+=(.08-g)*q+(.76-g)*m*.65;b+=(.14-b)*q+(.3-b)*m*.65;
+            lum+=(.15+.36*a-lum)*q+m*.65;
+          }
         }
-        let l=17.8*s/(17.8-z*ct-y*st);
+        const zc=min(z,13.2);
+        let l=17.8*s/(17.8-zc*ct-y*st);
         x=w*.5+x*l;y=h*.5-(y*ct-z*st)*l-f*(.245+.78*unveil);
         if(flying){
           const px=(x-w*.5)/f,py=(h*.5-y)/f;
           const gap=Math.min(seg(px,py,hx-.85*team,hy-.05*team,hx,hy),seg(px,py,hx,hy,ax,ay),seg(px,py,ax,ay,bx+.55*team,by+.2*team));
-          lum*=.14+.86*ease(.32*team,1.05*team,gap);
+          lum*=.38+.62*ease(.32*team,1.05*team,gap);
         }
       }
       if(x<1||y<1||x>=w-2||y>=h-2)continue;

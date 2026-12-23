@@ -23,7 +23,7 @@ const float pi=3.14159265, tau=6.28318531;
 float sq(float v){return v*v;}
 float wave(float v){return .5+.5*sin(v);}
 mat2 roll(float a){float s=sin(a),c=cos(a);return mat2(c,s,-s,c);}
-float skyPath(float x,float hw){float n=x/hw;return -1.575+1.75*n-.425*cos(pi*n);}
+float skyPath(float x,float hw){float n=x/max(hw,8.);return -1.575+1.75*n-.34*cos(pi*n);}
 float segment(vec2 p,vec2 a,vec2 b){vec2 pa=p-a,ba=b-a;return length(pa-ba*clamp(dot(pa,ba)/dot(ba,ba),0.,1.));}
 void main() {
   int k=int(pigment.a);
@@ -36,8 +36,6 @@ void main() {
   float flutter=wave(t*(6.+floor(18.*b))+a*62.83);
   float flash=pow(wave(t*(11.+floor(12.*a))+b*62.83),15.);
   float burst=clockwork.w;
-  float open=smoothstep(.017+.11*a,.315+.096*b,burst)*(1.-smoothstep(.59+.106*b,.868+.131*a,burst));
-  float magic=sin(pi*open);
   float nearSide=1., glint=0.;
   vec2 ndc=vec2(0.);
   bool screen=k==-3 || k>=11;
@@ -49,6 +47,35 @@ void main() {
   vec4 hub=skeleton[46], pair=skeleton[47];
   float sleighX=hub.w, team=hub.z;
   bool flying=visit>=0.&&visit<9.6;
+  // Shared cosmic dispersion factors for k=0..9 (opening galaxy coalesce + 5-act wish supernova).
+  float rnd=fract(113.31*a+52.98*b);
+  float v2=fract(276.43*a+843.29*b);
+  float open=0., magic=0., disp=0., gather=1., eOut=1., starPulse=0.;
+  if(k>=0&&k<=9){
+    if(encore<.5&&visit<0.2){
+      eOut=smoothstep(-2.60,-1.88,visit);
+      float hHint=clamp((point.y+3.8)/7.5,0.,1.);
+      if(k==2||k==6)hHint=clamp(point.x,0.,1.);
+      float g=smoothstep(-2.08+.48*hHint+.24*rnd,-.44+.32*hHint+.22*v2,visit);
+      gather=g*g*(3.-2.*g);
+      disp=1.-gather;
+      starPulse=exp(-sq((visit+.12)/.20));
+    }
+    if(burst>0.){
+      float ex1=smoothstep(.005+.055*rnd,.175+.055*v2,burst);
+      float toHeart=smoothstep(.17+.075*a,.385+.075*b,burst);
+      float ex2=smoothstep(.575+.055*b,.735+.055*a,burst);
+      float hHint=clamp((point.y+3.8)/7.5,0.,1.);
+      if(k==2||k==6)hHint=clamp(point.x,0.,1.);
+      float toTree=smoothstep(.725+.075*hHint+.045*rnd,.955+.04*v2,burst);
+      float d1=ex1*(1.-toHeart);
+      float d2=ex2*(1.-toTree);
+      open=toHeart*(1.-ex2);
+      magic=max(d1,d2);
+      disp=max(disp,magic);
+      starPulse=max(starPulse,exp(-sq((burst-.94)/.045)));
+    }
+  }
   if(k==-3) {
     ndc=pos.xy*2.-1.;
     ndc.x+=.007*pos.z*sin(t+3.*b);
@@ -66,6 +93,16 @@ void main() {
     if(a>.986){glint=1.;size*=6.;col*=.59;}
     pos.xz=roll(t)*pos.xz;
     pos.y+=.064*sin(c*4.+t*2.+d);
+    float ringScale=1.;
+    if(encore<.5&&visit<0.2){
+      float g0=smoothstep(-2.15,-.35,visit);
+      ringScale=.35+.65*g0*g0*(3.-2.*g0)+.28*sin(pi*g0);
+    }
+    if(burst>0.){
+      float pulse=sin(pi*smoothstep(.02,.32,burst))+sin(pi*smoothstep(.58,.92,burst));
+      ringScale+=.35*pulse;
+    }
+    pos.xz*=ringScale;
     col*=(1.17+flutter+1.35*flash)*(.79+.21*cos(c*4.+t));
     size*=1.17;
   }
@@ -96,7 +133,8 @@ void main() {
     nearSide=smoothstep(-.20,.73,face);
     if(k==1){
       float moving=wave(3.7*pos.y-4.*t+pos.x+pos.z*1.5);
-      col*=mix(.15,1.,nearSide)*(.46+.54*under)*(.43+flutter*.37+.75*flash+.34*moving);
+      float shade=mix(mix(.15,1.,nearSide),.55,disp);
+      col*=shade*(.46+.54*under)*(.43+flutter*.37+.75*flash+.34*moving);
       col*=(.68+.23*c)*(.66+.79*smoothstep(-2.8,1.6,pos.y));
       col.rb*=vec2(.73,.81);
       if(a>.996){size*=1.85; col+=vec3(.39,.44,.37)*flash;}
@@ -124,10 +162,10 @@ void main() {
     pos.xz=roll(.34*sin(t*2.))*pos.xz;
     pos*=1.+.029*sin(5.*t);
     pos.y+=3.64;
-    if(k==7) col*=.84+.4*flutter+.62*flash;
+    if(k==7) col*=(.84+.4*flutter+.62*flash)*(1.+.75*starPulse);
     else {
-      col*=(.8+flash*.82+flutter*.25)*(1.-open);
-      size*=1.+.24*sin(t*4.)+.38*flash+1.7*magic;
+      col*=(.8+flash*.82+flutter*.25)*(1.-open)*(1.+1.15*starPulse);
+      size*=1.+.24*sin(t*4.)+.38*flash+1.8*magic+1.45*starPulse;
       glint=1.;
     }
   }
@@ -135,33 +173,67 @@ void main() {
     glint=b>.77?.81:0.;
     size*=5.8;
   }
-  if(k>=0&&k<=9&&burst>0.){
-    float ang=a*tau+.11*sin(2.*a*tau);
-    float y=b*2.-1., rnd=fract(113.31*a+52.98*b);
-    float v=fract(276.43*a+843.29*b);
-    float dist=(.96+.08*v)*sqrt(1.-y*y);
-    float heart=.992+.04*pow(wave(t*22.),3.)+.022*pow(wave(t*44.),5.);
-    float cs=cos(ang),sn=sin(ang);
-    float mx=sn*sn*sn, my=(13.*cs-5.*cos(2.*ang)-2.*cos(3.*ang)-cos(4.*ang))/16.+.14;
-    vec3 goal=vec3(mx*3.02*dist,my*3.02*dist,1.10*y);
-    goal.x+=.22*(fract(319.*b+715.*a)-.5)*(.30+1.-dist);
-    goal.y+=.128*(fract(734.*b+499.*a)-.5);
-    goal.xz=roll(.35*sin(3.*t))*goal.xz;
-    goal*=heart;
-    vec3 sparkCol=mix(vec3(1.,.026,.112),vec3(1.,.63,.117),pow(rnd,5.));
-    sparkCol*=(.055+pow(v,3.)*.33+flash*.38)*(.32+.68*dist);
-    if(k==5||k==6)sparkCol=mix(vec3(1.,.025,.105),vec3(1.,.64,.21),rnd*rnd)*(.56+flash);
-    if(k==7)sparkCol=vec3(.75,.31,.046);
-    sparkCol*=.3+.7*smoothstep(0.,.4,abs(sn));
-    if(rnd>.91)goal*=1.+2.6*sq((rnd-.91)/.09);
-    goal.y+=.095*sin(t*5.)+.14;
-    pos.xz=roll((1.2+1.7*b)*open)*pos.xz;
-    pos=mix(pos,goal,open);
-    pos+=magic*vec3(3.5*(rnd-.5),3.8*(v-.5),2.8*y);
-    col=mix(col,sparkCol,open);
-    if(k==1)col*=1.+.12*magic-.22*open;
-    if(k==4||k==9)size*=1.-open;
-    if(k==7)col*=1.+.28*open;
+  if(k>=0&&k<=9&&(gather<.999||burst>0.)){
+    float hN=clamp((pos.y+3.8)/7.5,0.,1.);
+    // Sculpt 4 sweeping 3D galactic spiral arms + organic dust halo so dark night sky breathes between luminous streams!
+    float armId=floor(rnd*4.);
+    float armSpread=(fract(rnd*19.37)-.5)*(.38+.36*v2);
+    float armRad=(.85+5.4*pow(v2,.72))*(.52+.68*hN);
+    float armAng=armId*(tau/4.)+hN*5.2+armRad*.52+armSpread;
+    float y=b*2.-1.;
+    vec3 spiralPos=vec3(cos(armAng)*armRad,(hN-.5)*6.8+sin(armAng*1.5+a*6.)*.85+y*1.2,sin(armAng)*armRad);
+    float sRad=sqrt(max(0.,1.-y*y));
+    vec3 sDir=vec3(cos(armAng)*sRad,y*.95,sin(armAng)*sRad);
+    // Keep dense needle mist silky (never blown-out white), while top stars blaze like crisp jewels!
+    float dustDim=(k==1)?(.20+.68*pow(v2,3.4)):(.38+.62*pow(v2,2.));
+    // Act 0: Opening supernova explosion -> galactic spiral vortex assembling the Christmas tree.
+    if(gather<.999){
+      float sc=1.-gather;
+      float expand=.26+.74*eOut;
+      vec3 galPos=spiralPos*(.55+.62*sc)*expand+vec3(0.,-.25,0.);
+      galPos.xz=roll(sc*5.2)*galPos.xz;
+      pos.xz=roll(sc*(4.2+2.4*b))*pos.xz;
+      pos=mix(galPos,pos,pow(gather,.86));
+      vec3 galCol=mix(vec3(1.,.64,.16),vec3(.18,.95,.72),smoothstep(.45,.88,rnd));
+      col=mix(col,galCol*dustDim*(.95+.85*flash),sc*.86);
+      size*=mix(1.,(.78+.55*v2),sc);
+      if(k==4)size*=smoothstep(.65,1.,gather);
+      if(k==9)size*=.18+.82*smoothstep(.6,1.,gather);
+      if(rnd>.9965&&sc>.15){glint=1.;size*=5.2;col=vec3(1.,.92,.68)*1.35;}
+    }
+    // Act 1-5: Wish supernova shatter -> vortex coalesce into 3D ruby heart -> second supernova -> grand tree re-assembly.
+    if(burst>0.){
+      float ang=a*tau+.11*sin(2.*a*tau);
+      float dist=(.96+.08*v2)*sRad;
+      float heart=.992+.052*pow(wave(t*22.),3.)+.028*pow(wave(t*44.),5.);
+      float cs=cos(ang),sn=sin(ang);
+      float mx=sn*sn*sn, my=(13.*cs-5.*cos(2.*ang)-2.*cos(3.*ang)-cos(4.*ang))/16.+.14;
+      vec3 goal=vec3(mx*3.08*dist,my*3.08*dist,1.15*y);
+      goal.x+=.22*(fract(319.*b+715.*a)-.5)*(.30+1.-dist);
+      goal.y+=.128*(fract(734.*b+499.*a)-.5);
+      goal.xz=roll(.42*sin(3.2*t))*goal.xz;
+      goal*=heart;
+      vec3 sparkCol=mix(vec3(1.,.032,.135),vec3(1.,.70,.16),pow(rnd,4.2));
+      sparkCol*=(.095+pow(v2,2.6)*.45+flash*.48)*(.36+.64*dist);
+      if(k==5||k==6)sparkCol=mix(vec3(1.,.03,.12),vec3(1.,.74,.26),rnd*rnd)*(.72+flash);
+      if(k==7)sparkCol=vec3(.92,.44,.08);
+      sparkCol*=.35+.65*smoothstep(0.,.4,abs(sn));
+      if(rnd>.91)goal*=1.+2.6*sq((rnd-.91)/.09);
+      goal.y+=.095*sin(t*5.)+.14;
+      float swirlAng=(4.4+2.6*b)*magic*(burst<.5?1.:-1.);
+      vec3 basePos=mix(pos,goal,open);
+      vec3 burstTarget=spiralPos*(.92+.42*pow(rnd,.5))+sDir*(2.6*v2);
+      burstTarget.xz=roll(swirlAng)*burstTarget.xz;
+      pos=mix(basePos,burstTarget,smoothstep(0.,1.,magic));
+      vec3 burstCol=burst<.5?mix(vec3(1.,.58,.14),vec3(1.,.09,.28),smoothstep(.25,.85,v2)):mix(vec3(1.,.68,.18),vec3(.12,.94,.56),smoothstep(.3,.88,v2));
+      col=mix(col,sparkCol,open);
+      col=mix(col,burstCol*dustDim*(1.05+.95*flash),magic*.92);
+      if(k==1)col*=1.-.12*open;
+      if(k==4||k==9)size*=max(0.,1.-open-magic*.95);
+      if(k==7)col*=1.+.38*open;
+      size*=mix(1.,(.80+.62*v2),magic);
+      if(rnd>.996&&magic>.18){glint=1.;size*=5.4;col=vec3(1.,.94,.72)*1.4;}
+    }
   }
   if(k==10){
     float rad=pow(pos.z,1.55), angle=11.*pos.x+tau*a+t;
@@ -190,15 +262,17 @@ void main() {
   }
   if(!screen){
     pos.zy=roll(-elev)*pos.zy;
-    float persp=17.8/(17.8-pos.z);
+    float nearFade=1.-smoothstep(10.5,13.4,pos.z);
+    float persp=17.8/(17.8-min(pos.z,13.4));
     vec2 plane=pos.xy*persp*world*zoom+vec2(0.,lift);
     ndc=2.*plane*unit/viewport;
     pixel*=world;
+    col*=nearFade;
     float gap=min(min(segment(plane,hub.xy-vec2(.85,.05)*team,hub.xy),segment(plane,hub.xy,pair.xy)),
                   segment(plane,pair.xy,pair.zw+vec2(.55,.2)*team));
     float mask=flying?1.-smoothstep(.32*team,1.05*team,gap):0.;
-    col*=1.-.86*mask;
-    if(k==4)nearSide*=1.-.86*mask;
+    col*=1.-.62*mask;
+    if(k==4)nearSide*=1.-.62*mask;
     if(k<0)col*=1.-.8*unveil*(1.-smoothstep(-4.1,-2.8,plane.y));
     pixel*=persp;
     if(k==-2) col*=smoothstep(-8.,-1.,pos.z);
