@@ -24,8 +24,15 @@ function startRenderer(){
     try{
       renderer=lightShow(gl,scene.data);
       canvas.addEventListener('webglcontextlost',lost,{once:true});
+      if(Math.min(stage.clientWidth||innerWidth,stage.clientHeight||innerHeight)<560&&quality===0){
+        quality=1;renderer.budget(2);
+      }
+      resize();
+      return;
     }catch(e){
       console.warn(e.message);
+      canvas.removeEventListener('webglcontextlost',lost);
+      renderer?.dispose?.();
       useCanvas();
     }
   }else useCanvas();
@@ -48,7 +55,22 @@ function resize(){
   const ratio=Math.min(Math.max(devicePixelRatio||1,1),2.4,Math.sqrt((low?940000:[2700000,1750000,1040000][quality])/(w*h)));
   canvas.width=Math.max(96,Math.round(ratio*w));
   canvas.height=Math.max(96,Math.round(ratio*h));
-  renderer.resize(canvas.width,canvas.height);
+  try{
+    renderer.resize(canvas.width,canvas.height);
+  }catch(e){
+    console.warn(e.message);
+    if(!low&&quality<2){
+      quality=2;renderer.budget(4);
+      resize();return;
+    }
+    if(!low){
+      canvas.removeEventListener('webglcontextlost',lost);
+      renderer?.dispose?.();
+      useCanvas();
+      resize();return;
+    }
+    throw e;
+  }
   hasFrame=false; previous=0; schedule();
 }
 function schedule(){

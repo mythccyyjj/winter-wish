@@ -55,6 +55,7 @@ function lightShow(gl,data){
   gl.disable(gl.DEPTH_TEST);
   gl.useProgram(show.program);
   let w=0,h=0;
+  const maxTex=gl.getParameter(gl.MAX_TEXTURE_SIZE)||4096;
   for(let i=0;i<6;i++){
     gl.uniform1i(show[i?'b'+i:'src'],i);
     const texture=gl.createTexture(), buffer=gl.createFramebuffer();
@@ -64,20 +65,31 @@ function lightShow(gl,data){
       gl.texParameteri(gl.TEXTURE_2D,prop,gl.LINEAR);
     for(let prop of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])
       gl.texParameteri(gl.TEXTURE_2D,prop,gl.CLAMP_TO_EDGE);
-    gl.bindFramebuffer(gl.FRAMEBUFFER,buffer);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,texture,0);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_BASE_LEVEL,0);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAX_LEVEL,0);
     units.push(gl.TEXTURE0+i);
   }
-  function resize(width,height){
-    w=width;h=height;
-    gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D,null);
+  function alloc(fmt){
     for(let i=0;i<6;i++){
+      const tw=Math.max(1,w>>i),th=Math.max(1,h>>i);
       gl.bindTexture(gl.TEXTURE_2D,surfaces[i]);
-      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w>>i,h>>i,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+      gl.texImage2D(gl.TEXTURE_2D,0,fmt,tw,th,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+      gl.bindTexture(gl.TEXTURE_2D,null);
       gl.bindFramebuffer(gl.FRAMEBUFFER,target[i]);
-      if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)
-        throw new Error('Framebuffer unavailable');
+      gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,surfaces[i],0);
+      if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)return false;
     }
+    return true;
+  }
+  function resize(width,height){
+    if(gl.isContextLost())throw new Error('WebGL context lost');
+    w=Math.max(1,Math.min(width,maxTex));
+    h=Math.max(1,Math.min(height,maxTex));
+    gl.activeTexture(gl.TEXTURE0);
+    const ok=alloc(gl.RGBA8)||alloc(gl.RGBA);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+    if(!ok)throw new Error('Framebuffer unavailable');
   }
   function frame(t,angle,tilt,wish,scale,visit,replay){
     function use(s){
@@ -101,7 +113,7 @@ function lightShow(gl,data){
     gl.useProgram(filter.program);
     gl.activeTexture(gl.TEXTURE0);
     for(let i=1;i<6;i++){
-      gl.viewport(0,0,w>>i,h>>i);
+      gl.viewport(0,0,Math.max(1,w>>i),Math.max(1,h>>i));
       gl.bindTexture(gl.TEXTURE_2D,surfaces[i-1]);
       gl.bindFramebuffer(gl.FRAMEBUFFER,target[i]);
       gl.drawArrays(gl.TRIANGLES,0,3);

@@ -244,5 +244,6 @@ function winterSky(canvas) {
     window.removeEventListener('resize',resize);
     calm.removeEventListener('change',resize);
     base=star=null;stars=flakes=dust=motifs=[];
+    canvas.width=0;canvas.height=0;
   };
 }

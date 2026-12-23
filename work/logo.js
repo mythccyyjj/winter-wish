@@ -35,6 +35,7 @@ async function traceLogo(text,file){
     });
   }
   const w=tile.width,h=tile.height, pixels=ctx.getImageData(0,0,w,h).data;
+  tile.width=0;tile.height=0;
   const bits=new Uint8Array(w*h);
   let useAlpha=!file;
   if(file){
