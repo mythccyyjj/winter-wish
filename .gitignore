@@ -1,0 +1,17 @@
+# Local backups and large rendered media
+backup-before-sleigh/
+*.mp4
+*.wav
+*.bin
+
+# Build / test artifacts under work/
+work/shaders.json
+work/preview.html
+work/*.png
+work/*.cjs
+work/renderer/
+work/dy2p*
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

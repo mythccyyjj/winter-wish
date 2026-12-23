@@ -1,0 +1,18 @@
+#winter-wish .welcome{position:relative;isolation:isolate;display:grid;place-items:center;overflow:hidden;background:var(--night-bg,#020915);color:var(--moon,#ffedc6)}
+#winter-wish .night{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1}
+#winter-wish .invitation{display:flex;flex-direction:column;align-items:center;width:min(344px,84%);margin:0;padding:0;text-align:center}
+#winter-wish .seal{width:var(--star,78px);aspect-ratio:1;margin-bottom:var(--space,22px);pointer-events:none}
+#winter-wish .carol{display:flex;align-items:center;justify-content:center;gap:14px;font:500 11px/1.25 Georgia,"Times New Roman",serif;letter-spacing:.32em;white-space:nowrap;color:var(--gleam,#ebc183)}
+#winter-wish .carol::before,#winter-wish .carol::after{content:"";width:31px;height:1px;background:linear-gradient(90deg,transparent,currentColor);opacity:.7}
+#winter-wish .carol::after{transform:rotate(180deg)}
+#winter-wish .invitation h1{font-family:"STSong","Songti SC","Noto Serif SC","SimSun",serif;font-weight:500;letter-spacing:.16em;text-indent:.16em;font-size:var(--headline,44px);line-height:1.38;color:inherit;margin:.21em 0 var(--breath,28px)}
+#winter-wish .caption{font-family:system-ui,sans-serif;font-weight:400;letter-spacing:.09em;font-size:14px;line-height:1.45;margin:0 0 11px;color:var(--frost,#d6e3ef)}
+#winter-wish .customize{width:100%;display:flex;align-items:center;gap:6px}
+#winter-wish .customize .form-control{min-width:0;flex:1}
+#winter-wish .customize:not(.file-selected) .remove,#winter-wish .file-selected .picture{display:none}
+#winter-wish #wish-warning{font-size:13px;margin:10px 0;color:var(--warning,#ffb8b8)}
+#winter-wish .welcome[hidden],#winter-wish .sky[hidden],#winter-wish [data-image][hidden],#winter-wish:not(.playing) .controls,#winter-wish:not(.playing) .viz-controls,#winter-wish:not(.playing) .hint{display:none}
+@media(prefers-reduced-motion:no-preference){
+  #winter-wish .sky:not([hidden]){animation:winter-lights 1.12s cubic-bezier(.22,.68,.16,1) both}
+  @keyframes winter-lights {0%{opacity:0;filter:brightness(1.6)}100%{opacity:1;filter:brightness(1)}}
+}
