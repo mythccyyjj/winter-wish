@@ -1,5 +1,7 @@
 # 圣诞星愿 · Winter Wish 🎄✨
 
+> 🌐 **在线体验**：[点击打开圣诞星愿（支持输入名字 / 上传个人 Logo）](https://mythccyyjj.github.io/winter-wish/)
+
 一个零依赖、单文件可运行的 **WebGL2 3D 粒子圣诞树** 交互作品：支持自定义名字或上传个人 Logo 图片，双麋鹿拉着圣诞老人雪橇划过夜空、洒下金色星尘写出专属签名，轻触屏幕还能许愿绽放 3D 粒子爱心，并自带程序合成的八音盒圣诞配乐。
 
 ![圣诞星愿预览](assets/preview-sleigh.png)

@@ -11,4 +11,5 @@ function build(tpl,file){
   console.log(file,Buffer.byteLength(html));
 }
 build('standalone.tpl','../Winter-Wish.html');
+build('standalone.tpl','../index.html');
 if(process.argv[2])build('inline.tpl',process.argv[2]);
